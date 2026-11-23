@@ -111,8 +111,13 @@
             config:
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
-              - id: tool-subagent-list-agents
-                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
+              # ⚠ 不要再单独声明 `@deepseek-ai/dsh-tool-subagent-control/list-agents`：
+              #   DSH 0.2.2 的该包 exports 里没有 `./list-agents`，lib/ 下也没有对应产物
+              #   （只有未编译的 src/list-agents.ts），会以
+              #   "never started" 让整个 wish 预设标红。
+              #   而 `list_agents` 工具**本来就在主插件里无条件注册**
+              #   （dsh-tool-subagent-control 的 apply() 第一行就 registerListAgents），
+              #   删掉这条不丢任何能力。若将来 DSH 重新提供该子路径，再按需加回。
               - id: tool-subagent
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:
