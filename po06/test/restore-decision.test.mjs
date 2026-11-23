@@ -49,7 +49,13 @@ await import('file://' + clientPath)
 const spec = globalThis.__spec
 assert.ok(spec, 'client.js 没有调用 window.__ModuleLoader__.load')
 
-const fakeReact = new Proxy({}, { get: () => () => null })
+// 0.9.2 起 client.js 里有 `class BarBoundary extends React.Component`（控件栏错误边界），
+// 所以 Component 必须是**可被继承的真 class**——用箭头函数冒充会抛
+// "Class extends value … is not a constructor"。其余成员仍然只用得到"返回 noop"。
+class FakeComponent { constructor(props) { this.props = props } render() { return null } }
+const fakeReact = new Proxy({}, {
+  get: (_t, k) => (k === 'Component' || k === 'PureComponent') ? FakeComponent : () => null,
+})
 const mod = spec.factory((name) => (name === 'react' ? fakeReact : ({})))
 mod.apply({ slots: { register: () => () => {}, inject: (s, cb) => cb() }, locale: 'en' })
 const R = mod.__restore
